@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Remix Studio</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside id="sidebar">
+  <div class="brand">🎬 Video Remix Studio</div>
+  <form id="newProject" class="row">
+    <input id="newName" placeholder="Nama proyek baru" required>
+    <button>+</button>
+  </form>
+  <ul id="projectList"></ul>
+  <div id="metaInfo" class="muted small"></div>
+</aside>
+
+<main id="main">
+  <section id="empty" class="card">
+    <h1>Selamat datang 👋</h1>
+    <p>Alur kerja aplikasi ini:</p>
+    <ol>
+      <li><b>Referensi</b>: masukkan link YouTube/TikTok, unggah video, atau tempel naskah.</li>
+      <li><b>Analisis</b>: Claude membedah formula video (hook, struktur, gaya, ritme).</li>
+      <li><b>Naskah baru</b>: buat banyak cerita orisinal dengan formula yang sama.</li>
+      <li><b>Video</b>: voiceover otomatis + visual + subtitle animasi lalu render ke MP4 vertikal.</li>
+    </ol>
+    <p class="muted">Video referensi hanya dipakai untuk dianalisis. Hasil akhirnya konten baru, bukan salinan, jadi aman dari klaim hak cipta.</p>
+    <p>Buat proyek di panel kiri untuk mulai.</p>
+  </section>
+
+  <div id="project" hidden>
+    <header class="phead">
+      <h1 id="pName"></h1>
+      <button id="delProject" class="ghost danger">Hapus proyek</button>
+    </header>
+
+    <div id="taskBar" hidden></div>
+
+    <!-- 1. Referensi -->
+    <section class="card">
+      <h2><span class="num">1</span> Video referensi</h2>
+      <div id="refForm">
+        <div class="tabs">
+          <button data-tab="url" class="active">Link video</button>
+          <button data-tab="file">Unggah file</button>
+          <button data-tab="text">Tempel naskah</button>
+        </div>
+        <form id="referenceForm">
+          <div data-pane="url"><input name="url" placeholder="https://www.youtube.com/shorts/…  atau  https://www.tiktok.com/@…/video/…"></div>
+          <div data-pane="file" hidden><input type="file" name="file" accept="video/*,audio/*"></div>
+          <div data-pane="text" hidden>
+            <input name="title" placeholder="Judul (opsional)">
+            <textarea name="text" rows="6" placeholder="Tempel transkrip / naskah video referensi di sini"></textarea>
+          </div>
+          <button class="primary">Ambil &amp; analisis</button>
+        </form>
+      </div>
+      <div id="refView" hidden>
+        <div class="refhead">
+          <div>
+            <div id="refTitle" class="strong"></div>
+            <div id="refMeta" class="muted small"></div>
+          </div>
+          <button id="changeRef" class="ghost">Ganti referensi</button>
+        </div>
+        <div id="frames" class="frames"></div>
+        <details><summary>Transkrip</summary><p id="refTranscript" class="transcript"></p></details>
+      </div>
+    </section>
+
+    <!-- 2. Analisis -->
+    <section class="card" id="analysisCard" hidden>
+      <h2><span class="num">2</span> Formula video <button id="reanalyze" class="ghost small">Analisis ulang</button></h2>
+      <div id="analysis"></div>
+    </section>
+
+    <!-- 3. Generate -->
+    <section class="card" id="genCard" hidden>
+      <h2><span class="num">3</span> Buat naskah baru</h2>
+      <form id="genForm" class="grid">
+        <label>Jumlah naskah <input type="number" name="count" value="3" min="1" max="20"></label>
+        <label>Bahasa narasi
+          <select name="language">
+            <option>Indonesia</option><option>Inggris</option><option>Melayu</option>
+            <option>Jawa</option><option>Sunda</option>
+          </select>
+        </label>
+        <label>Durasi (detik) <input type="number" name="seconds" value="60" min="15" max="600"></label>
+        <label>Kemiripan
+          <select name="variation">
+            <option value="dekat">Sangat mirip (tema sama)</option>
+            <option value="sedang" selected>Sedang (sub-tema berbeda)</option>
+            <option value="jauh">Bebas (formulanya saja)</option>
+          </select>
+        </label>
+        <label class="span">Instruksi tambahan (opsional)
+          <input name="extra" placeholder="mis. latar di desa Jawa tahun 90-an, akhir yang mengejutkan">
+        </label>
+        <button class="primary span">✨ Buat naskah</button>
+      </form>
+    </section>
+
+    <!-- 4. Render -->
+    <section class="card" id="renderCard" hidden>
+      <h2><span class="num">4</span> Pengaturan video</h2>
+      <form id="renderOpts" class="grid">
+        <label>Suara
+          <select name="voice_mode">
+            <option value="edge">AI voice (otomatis)</option>
+            <option value="silent">Tanpa suara (dubbing nanti)</option>
+          </select>
+        </label>
+        <label>Pengisi suara <select name="voice" id="voiceSel"></select></label>
+        <label>Kecepatan bicara
+          <select name="rate">
+            <option value="-10%">Lambat</option><option value="+0%">Normal</option>
+            <option value="+10%" selected>Sedikit cepat</option><option value="+20%">Cepat</option>
+          </select>
+        </label>
+        <label>Gaya subtitle <select name="sub_style" id="subSel"></select></label>
+        <label>Musik latar
+          <span class="row"><input type="file" id="musicFile" accept="audio/*"><button type="button" id="delMusic" class="ghost small" hidden>Hapus</button></span>
+          <span id="musicState" class="muted small"></span>
+        </label>
+        <label>Volume musik <input type="range" name="music_volume" min="0" max="0.5" step="0.02" value="0.12"></label>
+      </form>
+      <p class="muted small" id="pexelsHint"></p>
+      <div class="row">
+        <button id="renderAll" class="primary">🎞 Render semua naskah yang belum jadi</button>
+        <a id="exportTxt" class="button ghost" download>⬇ Unduh semua naskah (.txt)</a>
+      </div>
+    </section>
+
+    <section id="scripts"></section>
+  </div>
+</main>
+
+<template id="scriptTpl">
+  <article class="card script">
+    <div class="shead">
+      <div>
+        <h3 class="title" contenteditable="true"></h3>
+        <div class="logline muted"></div>
+      </div>
+      <div class="actions">
+        <button class="ghost small save" hidden>💾 Simpan</button>
+        <button class="ghost small del danger">Hapus</button>
+      </div>
+    </div>
+    <div class="sbody">
+      <ol class="scenes"></ol>
+      <div class="side">
+        <div class="vbox"></div>
+        <div class="vctl">
+          <button class="primary render">🎞 Render video</button>
+          <details class="own">
+            <summary class="small">Pakai rekaman suara sendiri</summary>
+            <input type="file" class="voiceFile" accept="audio/*">
+            <button class="ghost small renderOwn">Render dengan suara ini</button>
+          </details>
+        </div>
+        <div class="caption small"></div>
+      </div>
+    </div>
+  </article>
+</template>
+
+<script src="app.js"></script>
+</body>
+</html>
