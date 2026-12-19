@@ -15,6 +15,7 @@ async function api(path, opts = {}) {
     delete o.json;
   }
   const r = await fetch(path, o);
+  if (r.status === 401) { location.href = "/login"; throw new Error("login"); }
   if (!r.ok) {
     let msg = r.statusText;
     try { msg = (await r.json()).detail || msg; } catch {}
@@ -320,3 +321,8 @@ opts.addEventListener("change", () => localStorage.renderOpts = JSON.stringify(O
   await loadProjects();
   if (location.hash.length > 1) openProject(location.hash.slice(1)).catch(() => {});
 })();
+
+window.addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (id && id !== current?.id) openProject(id).catch(() => {});
+});

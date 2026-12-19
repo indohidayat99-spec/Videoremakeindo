@@ -2,6 +2,8 @@
 
 Jalankan:  uvicorn app.main:app --reload   lalu buka http://localhost:8000
 """
+import hashlib
+import hmac
 import os
 import shutil
 import time
@@ -9,8 +11,8 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -20,6 +22,68 @@ from .config import CLAUDE_MODEL, PEXELS_API_KEY, ROOT
 app = FastAPI(title="Video Remix Studio")
 ai_pool = ThreadPoolExecutor(max_workers=2)      # analisis & penulisan naskah
 render_pool = ThreadPoolExecutor(max_workers=1)  # render berat → satu per satu
+
+# ------------------------------------------------------------------ password
+# Bila APP_PASSWORD diisi (wajib saat online), semua halaman & API butuh login.
+APP_PASSWORD = os.getenv("APP_PASSWORD", "")
+_TOKEN = hmac.new(APP_PASSWORD.encode(), b"video-remix-studio", hashlib.sha256).hexdigest()
+PUBLIC_PATHS = {"/login", "/manifest.json", "/icon-192.png", "/icon-512.png", "/style.css"}
+
+LOGIN_HTML = """<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Masuk – Video Remix Studio</title>
+<link rel="stylesheet" href="/style.css"><link rel="manifest" href="/manifest.json"></head>
+<body class="login"><form method="post" action="/login" class="card">
+<h1>🎬 Video Remix Studio</h1>{err}
+<input type="password" name="password" placeholder="Password" autofocus required>
+<button class="primary">Masuk</button></form></body></html>"""
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    if not APP_PASSWORD or request.url.path in PUBLIC_PATHS:
+        return await call_next(request)
+    if hmac.compare_digest(request.cookies.get("auth", ""), _TOKEN):
+        return await call_next(request)
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": "Sesi habis, muat ulang halaman lalu masuk lagi"}, status_code=401)
+    return RedirectResponse("/login", status_code=303)
+
+
+@app.get("/icon-{size}.png")
+def icon(size: int):
+    """Ikon aplikasi digambar saat diminta (tanpa file biner di repo)."""
+    import io
+    from fastapi.responses import Response
+    from PIL import Image, ImageDraw
+    n = 512 if size >= 512 else 192
+    im = Image.new("RGB", (n, n), "#0f1115")
+    d = ImageDraw.Draw(im)
+    m, c, r = n * 0.2, n / 2, n * 0.12
+    d.rounded_rectangle([m, n * 0.27, n - m, n * 0.73], radius=n * 0.08, fill="#ffcc33")
+    d.polygon([(c - r * 0.7, c - r), (c - r * 0.7, c + r), (c + r, c)], fill="#0f1115")
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return Response(buf.getvalue(), media_type="image/png",
+                    headers={"Cache-Control": "public, max-age=604800"})
+
+
+@app.get("/login", response_class=HTMLResponse)
+def login_page():
+    return LOGIN_HTML.format(err="")
+
+
+@app.post("/login")
+def login(request: Request, password: str = Form(...)):
+    if not hmac.compare_digest(password.encode(), APP_PASSWORD.encode()):
+        time.sleep(1)
+        return HTMLResponse(LOGIN_HTML.format(err='<p class="danger">Password salah</p>'), status_code=401)
+    r = RedirectResponse("/", status_code=303)
+    https = request.headers.get("x-forwarded-proto", request.url.scheme) == "https"
+    # SameSite=None agar tetap jalan saat dibuka di dalam iframe halaman Hugging Face
+    r.set_cookie("auth", _TOKEN, max_age=60 * 60 * 24 * 30, httponly=True,
+                 secure=https, samesite="none" if https else "lax")
+    return r
+
 
 MEDIA_EXT = {".mp4", ".mov", ".webm", ".mkv", ".jpg", ".jpeg", ".png", ".webp"}
 AUDIO_EXT = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac"}

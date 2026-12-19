@@ -1,0 +1,29 @@
+# Kirim kode ke Hugging Face Space setiap ada push ke main.
+# Perlu diatur sekali di GitHub → Settings → Secrets and variables → Actions:
+#   Secret   HF_TOKEN  : token Hugging Face dengan izin "Write"
+#   Variable HF_SPACE  : nama Space, mis. namakamu/videoremakeindo
+name: Deploy ke Hugging Face Space
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push ke Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_SPACE" ]; then
+            echo "::warning::HF_TOKEN atau HF_SPACE belum diatur, deploy dilewati."
+            exit 0
+          fi
+          HF_USER="${HF_SPACE%%/*}"
+          git push --force "https://${HF_USER}:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" HEAD:main

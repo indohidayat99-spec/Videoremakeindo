@@ -87,8 +87,15 @@ def ingest_url(url: str, work: Path, log=print) -> dict:
 
     work.mkdir(parents=True, exist_ok=True)
     log("Membaca info video…")
-    with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True}) as y:
-        info = y.extract_info(url, download=False)
+    try:
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "skip_download": True}) as y:
+            info = y.extract_info(url, download=False)
+    except Exception as e:
+        msg = str(e)
+        if "confirm you" in msg or "bot" in msg.lower() or "Sign in" in msg:
+            raise RuntimeError("YouTube memblokir server ini (dianggap bot). Unduh videonya di HP lalu "
+                               "pakai tab 'Unggah file', atau tempel transkripnya di tab 'Tempel naskah'.")
+        raise RuntimeError(f"Gagal membaca link: {msg[:300]}")
 
     meta = {
         "source": "url",

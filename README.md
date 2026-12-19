@@ -1,3 +1,13 @@
+---
+title: Video Remix Studio
+emoji: 🎬
+colorFrom: yellow
+colorTo: purple
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # 🎬 Videoremakeindo — Video Remix Studio
 
 Aplikasi web untuk **membedah formula video viral**, lalu **membuat banyak naskah & video baru**
@@ -17,7 +27,43 @@ Link YouTube / TikTok / file video / naskah
                  + musik latar → MP4 vertikal 1080×1920
 ```
 
-## Cara menjalankan
+## 📱 Pakai dari HP Android (online, gratis)
+
+Aplikasi dijalankan di **Hugging Face Spaces**, lalu dibuka lewat Chrome di HP. Semua langkah
+di bawah bisa dikerjakan dari browser HP. Pengaturan ini cukup dilakukan sekali.
+
+1. **Buat akun** di https://huggingface.co (gratis).
+2. **Buat Space:** buka https://huggingface.co/new-space
+   - Space name: `videoremakeindo`
+   - SDK: **Docker** → template **Blank**
+   - Hardware: **CPU basic (free)**
+   - Visibility: **Public** (aplikasinya tetap dikunci password di langkah 3)
+3. **Isi rahasia Space:** di Space → *Settings* → *Variables and secrets* → **New secret**:
+   | Nama | Isi |
+   |---|---|
+   | `APP_PASSWORD` | password bebas untuk masuk ke aplikasi (**wajib**, supaya orang lain tidak memakai API key-mu) |
+   | `ANTHROPIC_API_KEY` | key dari https://console.anthropic.com |
+   | `PEXELS_API_KEY` | opsional, key gratis dari https://www.pexels.com/api/ |
+4. **Buat token Hugging Face:** https://huggingface.co/settings/tokens → *Create new token* →
+   tipe **Write** → salin tokennya.
+5. **Hubungkan GitHub ke Space:** di repo GitHub ini → *Settings* → *Secrets and variables* → *Actions*:
+   - tab **Secrets** → *New repository secret*: nama `HF_TOKEN`, isi token dari langkah 4
+   - tab **Variables** → *New repository variable*: nama `HF_SPACE`, isi `usernamekamu/videoremakeindo`
+6. **Jalankan deploy:** tab *Actions* → *Deploy ke Hugging Face Space* → **Run workflow**.
+   Setelah itu, setiap push ke `main` akan otomatis memperbarui Space.
+7. Tunggu Space selesai build (±5–10 menit, status berubah jadi **Running**), lalu buka di Chrome HP:
+   **`https://usernamekamu-videoremakeindo.hf.space`**
+   Di menu Chrome (⋮), pilih **Tambahkan ke layar utama** supaya web ini tampil seperti aplikasi.
+
+**Hal yang perlu diketahui di versi online:**
+- Penyimpanan Space gratis **akan terhapus kalau Space di-restart**, atau setelah ±48 jam tidak
+  dipakai lalu tertidur. Segera unduh video & naskah (.txt) yang sudah jadi.
+- YouTube sering memblokir server cloud. Kalau link YouTube gagal, unduh videonya di HP lalu
+  pakai tab **Unggah file**, atau tempel transkripnya. Link TikTok biasanya tetap bisa.
+- CPU gratis cukup lambat: render video 60 detik bisa makan beberapa menit. Layar HP boleh
+  dimatikan, proses tetap berjalan di server.
+
+## Menjalankan di komputer sendiri
 
 **Kebutuhan:** Python 3.10+ dan **ffmpeg** (Windows: `winget install ffmpeg`,
 Mac: `brew install ffmpeg`, Ubuntu: `sudo apt install ffmpeg`).
